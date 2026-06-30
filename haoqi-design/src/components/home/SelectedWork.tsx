@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { TransitionLink } from "@/components/chrome/TransitionLink";
 import { WORK, type WorkItem } from "@/lib/work";
 
 function CardInner({ item }: { item: WorkItem }) {
@@ -68,9 +68,9 @@ export function SelectedWork() {
                   <CardInner item={item} />
                 </a>
               ) : (
-                <Link href={item.href} className="group block space-y-3 p-2" aria-label={aria}>
+                <TransitionLink href={item.href} className="group block space-y-3 p-2" aria-label={aria}>
                   <CardInner item={item} />
-                </Link>
+                </TransitionLink>
               )}
             </article>
           );

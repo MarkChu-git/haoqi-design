@@ -1,10 +1,11 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   buildUnlockHref,
   usePasscodeAccess,
 } from "@/components/providers/PasscodeAccessProvider";
+import { useRouteTransitionController } from "@/components/providers/FullscreenTransitionProvider";
 
 /**
  * Inline passcode-protected text. While locked, shows N masked boxes (■).
@@ -22,7 +23,7 @@ export function ProtectedText({
   revealed?: string;
 }) {
   const { hasAccess } = usePasscodeAccess();
-  const router = useRouter();
+  const { startNavigation } = useRouteTransitionController();
   const pathname = usePathname();
   const open = hasAccess(gate);
 
@@ -31,7 +32,7 @@ export function ProtectedText({
   }
 
   const onClick = () => {
-    router.push(buildUnlockHref(gate, pathname || "/"));
+    startNavigation(buildUnlockHref(gate, pathname || "/"));
   };
 
   return (

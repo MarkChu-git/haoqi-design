@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { TransitionLink } from "./TransitionLink";
 import { cx, HOVER_BOX } from "@/lib/cx";
 import { scrollEnv } from "@/components/providers/LenisScroll";
 import { ThemeButton } from "./ThemeButton";
@@ -25,7 +25,7 @@ export function Header() {
     <header className="z-50 fixed inset-0 flex flex-col justify-between font-mono-2 pointer-events-none transition-colors duration-300 ease-out motion-reduce:transition-none text-l1">
       {/* top row */}
       <div className="flex justify-between items-center px-4 lg:px-14 py-4 lg:py-7 text-base">
-        <Link
+        <TransitionLink
           href="/"
           style={WDTH_HEAVY}
           className={cx(
@@ -35,7 +35,7 @@ export function Header() {
         >
           <span>haoqi</span>
           <span>.design</span>
-        </Link>
+        </TransitionLink>
 
         <div className="hidden lg:flex flex-wrap justify-between items-center gap-x-3 gap-y-2 pointer-events-auto basis-1/2 xl:basis-1/3">
           <button
