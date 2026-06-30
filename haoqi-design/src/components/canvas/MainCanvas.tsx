@@ -12,7 +12,12 @@ import { BackgroundGradient } from "./BackgroundGradient";
 import { GlassModel, type TintConfig } from "./GlassModel";
 import { DotGridOverlay } from "./DotGridOverlay";
 import { LensFlarePass, LENS_FLARE_DEFAULTS, LENS_FLARE_TAIL_COLOR } from "./LensFlarePass";
+import { FluidPushPass } from "./FluidPushPass";
 import { warpStripesFrag } from "./shaders";
+
+function prefersReducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 // blue accent glass tint (#009dff → #64c3ff)
 const BLUE_TINT: TintConfig = { a: [0, 0.615, 1, 1], b: [0.392, 0.764, 1, 1], mix: 0.8 };
@@ -127,6 +132,56 @@ function Scene() {
   }, [flare, dark]);
   useEffect(() => () => flare.dispose?.(), [flare]);
 
+  // GPU fluid: the scene ripples/displaces as the pointer moves (the signature mouse effect)
+  const fluid = useMemo(() => new FluidPushPass({}), []);
+  useEffect(() => {
+    fluid.enabled = true;
+    fluid.setPointerColor?.("#c0fe04");
+    fluid.setPointerPixelSize?.(11);
+    return () => fluid.dispose?.();
+  }, [fluid]);
+
+  // per-frame pointer driver (04-webgl.md §4f)
+  const pointerPx = useRef(new THREE.Vector2(-1, -1));
+  const prevPointerPx = useRef(new THREE.Vector2(-1, -1));
+  const pointerDelta = useRef(new THREE.Vector2(0, 0));
+  const pointerUv = useRef(new THREE.Vector2(-1, -1));
+  const lastMoveTime = useRef(0);
+  const moved = useRef(false);
+  useEffect(() => usePointerStore.subscribe(() => (moved.current = true)), []);
+  useFrame((state, dt) => {
+    const reduced = prefersReducedMotion();
+    const isMobile = state.size.width < 1024;
+    const dpr = Math.min(state.gl.getPixelRatio(), 2);
+    fluid.setDisplayMetrics(state.size.width, state.size.height, dpr);
+    const p = usePointerStore.getState();
+    const uvx = (p.nx + 1) * 0.5;
+    const uvy = (p.ny + 1) * 0.5;
+    const ok = moved.current && !isMobile && !reduced;
+    if (ok) {
+      const px = uvx * state.size.width * dpr;
+      const py = uvy * state.size.height * dpr;
+      if (prevPointerPx.current.x >= 0) pointerDelta.current.set(px - prevPointerPx.current.x, py - prevPointerPx.current.y);
+      else pointerDelta.current.set(0, 0);
+      pointerPx.current.set(px, py);
+      prevPointerPx.current.set(px, py);
+    } else {
+      pointerDelta.current.multiplyScalar(0.9);
+    }
+    const speedSq = ok ? pointerDelta.current.lengthSq() : 0;
+    const now = state.clock.elapsedTime * 1000;
+    if (speedSq > 1) lastMoveTime.current = now;
+    const idle = now - lastMoveTime.current > 600;
+    const fluidEnabled = !isMobile && !reduced && !idle;
+    fluid.enabled = fluidEnabled;
+    fluid.setEffectEnabled(fluidEnabled);
+    fluid.setPointer(pointerPx.current);
+    fluid.setPointerDelta(pointerDelta.current);
+    if (ok) pointerUv.current.set(uvx, uvy);
+    else pointerUv.current.set(-1, -1);
+    fluid.updatePointer(pointerUv.current, ok, dt);
+  }, 0);
+
   useFrame((state) => {
     const { gl, camera } = state;
     const db = gl.getDrawingBufferSize(new THREE.Vector2());
@@ -197,6 +252,7 @@ function Scene() {
 
       <EffectComposer multisampling={0} frameBufferType={THREE.UnsignedByteType} renderPriority={998}>
         <primitive object={flare} />
+        <primitive object={fluid} />
       </EffectComposer>
     </>
   );
