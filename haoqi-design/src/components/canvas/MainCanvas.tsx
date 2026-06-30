@@ -24,6 +24,15 @@ const BLUE_TINT: TintConfig = { a: [0, 0.615, 1, 1], b: [0.392, 0.764, 1, 1], mi
 // saturated translucent sky-blue glass for the hero "hello" / footer wordmark
 const HELLO_TINT: TintConfig = { a: [0.0, 0.4, 0.96, 0.9], b: [0.22, 0.58, 1, 0.9], mix: 1.05 };
 
+// cursor-triangle orientation: the model's tip points at this local angle in the XY plane
+// (derived empirically — a z-aim of 2.64 rad made the tip point straight down).
+const CURSOR_TIP_LOCAL = 2.07;
+const CURSOR_AIM = 2.36; // target world tip direction = up-left (mouse-pointer orientation)
+const _zAxis = new THREE.Vector3(0, 0, 1);
+const _qAim = new THREE.Quaternion();
+const _qRoll = new THREE.Quaternion();
+const _tipAxis = new THREE.Vector3();
+
 const FOOTER_CENTER = 1.0; // contact footer (last screen)
 // the Innovate section is ~8 viewports tall; the warp covers most of the scroll
 const WARP_IN = 0.31;
@@ -108,7 +117,6 @@ function Scene() {
   const heroRef = useRef<THREE.Group>(null);
   const cursorFlyRef = useRef<THREE.Group>(null);
   const cursorRef = useRef<THREE.Group>(null);
-  const cursorRollRef = useRef<THREE.Group>(null);
   const footerRef = useRef<THREE.Group>(null);
   const warpMat = useRef<THREE.ShaderMaterial>(null);
   // camera parallax state (A3 / WEBGL cK)
@@ -242,11 +250,14 @@ function Scene() {
       }
       // cursor: outer group AIMS it down-right with a gentle bob; inner group BARREL-ROLLS
       // around the plane's own nose axis (local X) — not a flat screen-plane spin.
+      // cursor TRIANGLE: aim the tip up-left (mouse-pointer orientation), then roll around the
+      // TIP axis (so the tip stays put while the glass rolls face↔edge) — matches the live.
       if (cursorRef.current) {
-        cursorRef.current.rotation.z = -0.5 + Math.sin(tNow * 0.5) * 0.1;
-      }
-      if (cursorRollRef.current) {
-        cursorRollRef.current.rotation.x = tNow * 0.9 + heroProg * Math.PI * 4;
+        const aim = CURSOR_AIM + Math.sin(tNow * 0.4) * 0.06; // gentle bob
+        _qAim.setFromAxisAngle(_zAxis, aim - CURSOR_TIP_LOCAL);
+        _tipAxis.set(Math.cos(aim), Math.sin(aim), 0);
+        _qRoll.setFromAxisAngle(_tipAxis, tNow * 1.3);
+        cursorRef.current.quaternion.copy(_qRoll).multiply(_qAim);
       }
       // paper-plane flies along a curved arc across the page as you scroll the hero→work range
       if (cursorFlyRef.current) {
@@ -310,10 +321,8 @@ function Scene() {
               lower-right → through the work section → exits) — NOT hero-bound. cursorFlyRef = arc
               position; cursorRef = aim; cursorRollRef = barrel-roll around the nose axis. */}
           <group ref={cursorFlyRef} position={[12, -7, 2]}>
-            <group ref={cursorRef} rotation={[0, 0, -0.5]}>
-              <group ref={cursorRollRef}>
-                <GlassModel url="/model/cursor.glb" scale={0.16} layer={0} fbo={fbo} brightness={0.78} tint={{ a: [0.05, 0.45, 1, 0.9], b: [0.3, 0.65, 1, 0.9], mix: 0.9, dark: dark ? 1 : 0 }} />
-              </group>
+            <group ref={cursorRef}>
+              <GlassModel url="/model/cursor.glb" scale={0.16} layer={0} fbo={fbo} brightness={0.78} tint={{ a: [0.05, 0.45, 1, 0.9], b: [0.3, 0.65, 1, 0.9], mix: 0.9, dark: dark ? 1 : 0 }} />
             </group>
           </group>
           {/* fixed fullscreen warp covering the whole Innovate scroll range */}
