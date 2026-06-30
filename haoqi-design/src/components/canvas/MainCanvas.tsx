@@ -189,9 +189,13 @@ function Scene() {
     const maxScroll = scrollEnv.getMaxScrollPx();
     const frac = maxScroll > 0 ? scrollEnv.getScrollTopPx() / maxScroll : 0;
     const inWarp = frac > WARP_IN - 0.03 && frac < WARP_OUT + 0.03;
-    const fluidEnabled = !isMobile && !reduced && !idle && !inWarp;
-    fluid.enabled = fluidEnabled;
-    fluid.setEffectEnabled(fluidEnabled);
+    const effectOn = !isMobile && !reduced && !idle && !inWarp;
+    // IMPORTANT: keep the pass itself ALWAYS enabled — it is the last pass in the
+    // composer (renderToScreen). Disabling it makes the composer skip it and leaves a
+    // STALE frame on screen. Only toggle the displacement/trail EFFECT; when off the
+    // pass just copies the scene through undistorted.
+    fluid.enabled = true;
+    fluid.setEffectEnabled(effectOn);
     fluid.setPointer(pointerPx.current);
     fluid.setPointerDelta(pointerDelta.current);
     if (ok) pointerUv.current.set(uvx, uvy);
