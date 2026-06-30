@@ -14,8 +14,8 @@ import { warpStripesFrag } from "./shaders";
 
 // blue accent glass tint (#009dff → #64c3ff)
 const BLUE_TINT: TintConfig = { a: [0, 0.615, 1, 1], b: [0.392, 0.764, 1, 1], mix: 0.8 };
-// light translucent sky-blue glass for the hero "hello" / footer wordmark
-const HELLO_TINT: TintConfig = { a: [0.18, 0.55, 1, 0.62], b: [0.42, 0.72, 1, 0.62], mix: 0.62 };
+// saturated translucent sky-blue glass for the hero "hello" / footer wordmark
+const HELLO_TINT: TintConfig = { a: [0.0, 0.4, 0.96, 0.9], b: [0.22, 0.58, 1, 0.9], mix: 1.05 };
 
 const FOOTER_CENTER = 1.0; // contact footer (last screen)
 // the Innovate section is ~8 viewports tall; the warp covers most of the scroll
@@ -168,7 +168,7 @@ function Scene() {
       {isHome && (
         <>
           <group ref={heroRef}>
-            <GlassModel url="/model/hello.gltf" scale={22} layer={0} fbo={fbo} brightness={1.0} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
+            <GlassModel url="/model/hello.gltf" scale={22} layer={0} fbo={fbo} brightness={0.92} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
             {/* glass arrow / paper-plane, lower-right of the wordmark */}
             <group position={[8.5, -5, 2]} rotation={[0, 0, -0.5]}>
               <GlassModel url="/model/cursor.glb" scale={0.13} layer={0} fbo={fbo} brightness={1.0} tint={{ a: [0.05, 0.45, 1, 0.85], b: [0.3, 0.65, 1, 0.85], mix: 0.8, dark: dark ? 1 : 0 }} />
@@ -177,7 +177,7 @@ function Scene() {
           {/* fixed fullscreen warp covering the whole Innovate scroll range */}
           <WarpScreen matRef={warpMat} />
           <group ref={footerRef} position={[0, -2, 0]}>
-            <GlassModel url="/model/cnt.gltf" scale={14} layer={0} fbo={fbo} brightness={1.0} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
+            <GlassModel url="/model/cnt.gltf" scale={14} layer={0} fbo={fbo} brightness={0.92} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
           </group>
         </>
       )}
