@@ -108,6 +108,10 @@ function Scene() {
   const heroRef = useRef<THREE.Group>(null);
   const footerRef = useRef<THREE.Group>(null);
   const warpMat = useRef<THREE.ShaderMaterial>(null);
+  // camera parallax state (A3 / WEBGL cK)
+  const parallaxOffset = useRef(new THREE.Vector2(0, 0));
+  const parallaxRot = useRef(new THREE.Vector2(0, 0));
+  const camBase = useRef<THREE.Vector3 | null>(null);
 
   // dedicated background scene → FBO that the glass refracts (and we paint to screen).
   const bgScene = useMemo(() => new THREE.Scene(), []);
@@ -232,11 +236,26 @@ function Scene() {
       }
     }
 
-    // subtle pointer-driven camera parallax
-    const p = usePointerStore.getState();
-    camera.position.x += (p.nx * 0.8 - camera.position.x) * 0.06;
-    camera.position.y += (p.ny * 0.6 - camera.position.y) * 0.06;
-    camera.lookAt(0, 0, 0);
+    // pointer-driven camera parallax (A3 / WEBGL cK): the whole scene shifts + tilts
+    // toward the cursor. strength 1.4, Y 0.6×, rotate 0.12, lag 0.18. (0.5-uv)*2 = -n.
+    if (!camBase.current) camBase.current = camera.position.clone();
+    const pt = usePointerStore.getState();
+    const wide = state.size.width >= 1024;
+    const offTargetX = wide ? -pt.nx * 1.4 : 0;
+    const offTargetY = wide ? -pt.ny * 1.4 * 0.6 : 0;
+    const LAG = 0.18;
+    parallaxOffset.current.x += (offTargetX - parallaxOffset.current.x) * LAG;
+    parallaxOffset.current.y += (offTargetY - parallaxOffset.current.y) * LAG;
+    const rotTargetX = -parallaxOffset.current.x * 0.12;
+    const rotTargetY = -parallaxOffset.current.y * 0.12;
+    parallaxRot.current.x += (rotTargetX - parallaxRot.current.x) * LAG;
+    parallaxRot.current.y += (rotTargetY - parallaxRot.current.y) * LAG;
+    camera.position.set(
+      camBase.current.x + parallaxOffset.current.x,
+      camBase.current.y + parallaxOffset.current.y,
+      camBase.current.z,
+    );
+    camera.lookAt(wide ? parallaxRot.current.x : 0, wide ? parallaxRot.current.y : 0, 0);
   }, -1);
 
   return (

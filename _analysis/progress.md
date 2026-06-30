@@ -131,6 +131,32 @@ REMAINING: flare intensity tuning, work-grid density, footer heart sticker + top
 fluid motion, per-word intro, project-page external images, mobile. Verify with GPU Playwright (`--use-angle=metal`); NEVER
 swiftshader (can't run the dispersion shader). Every shader edit needs `rm -rf .next` to recompile.
 
+## Status update (session 6 — interaction & animation effects; all pushed)
+Driven by the discovery workflow → **_analysis/11-interactions.md** (73 effects cataloged, exact params).
+Added this session (each committed to CaliBG/haoqi-design):
+- **Fluid pointer ripple + lime trail** (FluidPushPass into the composer; per-frame pointer driver,
+  0.9 decay, 600ms idle; trail pixelSize 16, color #c0fe04). The signature mouse-move effect.
+- **ScrambleText** decode on chrome nav labels (load + hover).
+- **Scroll-driven glass rotation** + gentle idle float (scrollSyncFactor 0.72).
+- **Sticker particle system** (StickerParticles.tsx): 12 sticker textures → atlas InstancedMesh;
+  ambient footer rain (continuous loop) + **click spawns a burst anywhere** (raycast→z0 plane).
+  KEY: it lives in a **dedicated ForegroundCanvas** (no composer) — the EffectComposer was dropping
+  the instanced draws; config scaled to our world (positionY 12 / fallDistance 28, z in front of bg quad).
+- **Dot-hole route transition (C9)**: MaskedDotsEffect.ts (verbatim halftone-dot GLSL, pixelSize 32,
+  holeRadius 2) + TransitionOverlay.tsx (radial-mask driver mesh + customCubic + dots composer, z-40
+  demand canvas) + FullscreenTransitionProvider rewrite (cover→wait→reveal) + **TransitionLink** on
+  logo/cards/passcode. Click a project card → dots close → navigate → reveal on the new page.
+- **Camera parallax (A3)** real cK math (strength 1.4, Y 0.6×, rotate 0.12, lag 0.18, lookAt rot not origin).
+- Correctness: theme cycle **light→dark→system**; coords click → scrollToTop.
+
+R3F gotchas learned: (1) the EffectComposer silently drops continuously-updated InstancedMesh draws —
+render such layers in a separate non-composed canvas. (2) `frameloop="demand"` overlay must call
+`state.invalidate()` each frame to keep an animation going.
+
+REMAINING (lower marginal value, in 11-interactions.md): B2 glass scroll-scrubbed rotation with EXACT
+angle triples (hello 240/4/90, cursor 45/0/720, cnt −180/0) + damp(6); B6 warp tied to Innovate rect;
+A6 pointer-orbit light; C15 mobile hamburger; keyboard shortcuts (l/d/a/s/t/b); off-home nav restore.
+
 ## Verify harness
 `scratchpad/verify/shoot.mjs <baseUrl> <label> <waitMs>` → shots/<label>/. Live refs in shots/live (dpr2), local in shots/local (dpr1).
 Run dev: `cd haoqi-design && (node22 PATH) && npm run dev` (bg). Live ref: `node shoot.mjs https://haoqi.design live 8000`.
