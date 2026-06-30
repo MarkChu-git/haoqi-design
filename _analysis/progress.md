@@ -122,9 +122,13 @@ Hero polish (all committed/pushed):
 State vs live (GPU full-scroll): hero ≈ very close (glass/grid/caustics/arrow). Innovate ≈ close
 (warp+white text). Footer glass now lit (defined blue). Work grid layout still differs.
 
-REMAINING: lens-flare bloom (the live's bright glow on the glass — needs the composer, risk noted),
-work-grid density, footer heart sticker + top-center sticker, fluid motion, per-word intro,
-project-page external images, mobile. Verify with GPU Playwright (`--use-angle=metal`); NEVER
+DONE NOW: **lens-flare bloom integrated** — `<EffectComposer renderPriority={998}>` + LensFlarePass
+in MainCanvas. It works (glass keeps its color + gains the live's glow/sparkle); the composer only
+broke the glass before because of the uniform-binding bug, now fixed. Scroll still works (verified).
+Flare may be a touch strong — tune LENS_FLARE_DEFAULTS (intensity/threshold/streakScale) if over-bloomed.
+
+REMAINING: flare intensity tuning, work-grid density, footer heart sticker + top-center sticker,
+fluid motion, per-word intro, project-page external images, mobile. Verify with GPU Playwright (`--use-angle=metal`); NEVER
 swiftshader (can't run the dispersion shader). Every shader edit needs `rm -rf .next` to recompile.
 
 ## Verify harness
