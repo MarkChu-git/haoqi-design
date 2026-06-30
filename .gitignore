@@ -1,0 +1,23 @@
+# dependencies / build output
+**/node_modules/
+**/.next/
+**/out/
+**/build/
+**/.turbo/
+
+# os / editor
+.DS_Store
+**/.DS_Store
+*.log
+
+# pre-existing skill repos (not part of the haoqi.design reconstruction)
+/design-dna-main/
+/my-skills-master/
+/skills-main/
+/skills/
+
+# next.js generated types
+**/next-env.d.ts
+
+# stray archive
+/skills.zip

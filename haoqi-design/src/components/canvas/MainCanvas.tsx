@@ -1,0 +1,204 @@
+"use client";
+
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { Canvas, createPortal, useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { useThemeMode } from "@/components/providers/ThemeModeProvider";
+import { usePointerStore } from "@/stores/pointer";
+import { scrollEnv } from "@/components/providers/LenisScroll";
+import { BackgroundGradient } from "./BackgroundGradient";
+import { GlassModel, type TintConfig } from "./GlassModel";
+import { DotGridOverlay } from "./DotGridOverlay";
+import { warpStripesFrag } from "./shaders";
+
+// blue accent glass tint (#009dff → #64c3ff)
+const BLUE_TINT: TintConfig = { a: [0, 0.615, 1, 1], b: [0.392, 0.764, 1, 1], mix: 0.8 };
+// light translucent glass for the hero "hello" (lower alpha + absorption so thick
+// parts stay sky-blue instead of going dark navy)
+const HELLO_TINT: TintConfig = { a: [0.5, 0.76, 1, 0.4], b: [0.72, 0.88, 1, 0.4], mix: 0.4 };
+
+const FOOTER_CENTER = 1.0; // contact footer (last screen)
+// the Innovate section is ~8 viewports tall; the warp covers most of the scroll
+const WARP_IN = 0.31;
+const WARP_OUT = 0.88;
+
+// fullscreen NDC vertex providing constant normals for the warp's fresnel term
+const WARP_VERT = /* glsl */ `
+  varying vec3 vWorldNormal;
+  varying vec3 vEyeVector;
+  void main(){
+    vWorldNormal = vec3(0.0, 0.0, 1.0);
+    vEyeVector = vec3(0.0, 0.0, 1.0);
+    gl_Position = vec4(position.xy, 0.999, 1.0);
+  }
+`;
+
+// Fixed fullscreen hyperspace warp; uOpacity is driven by the main scroll loop.
+function WarpScreen({ matRef }: { matRef: React.RefObject<THREE.ShaderMaterial | null> }) {
+  const uniforms = useMemo(
+    () => ({
+      iResolution: { value: new THREE.Vector3(1, 1, 1) },
+      iTime: { value: 2.0 }, // fully "warped" → streaks at full intensity
+      uScrollDuration: { value: 2.0 },
+      uOpacity: { value: 0.0 },
+      uAccentColor: { value: new THREE.Color("#009dff") },
+      uStripeColorA: { value: new THREE.Color("#009dff") },
+      uStripeColorB: { value: new THREE.Color("#64c3ff") },
+      uStripeReveal: { value: 1.0 },
+      uLight: { value: new THREE.Vector3(4, 9, 0.5) },
+      uShininess: { value: 40.0 },
+      uDiffuseness: { value: 0.1 },
+      uSpecularStrength: { value: 1.2 },
+      uFresnelPower: { value: 6.0 },
+      uFresnelStrength: { value: 1.0 },
+      uFresnelSideDir: { value: new THREE.Vector3(-1, 0.3, 1) },
+    }),
+    [],
+  );
+  useFrame(({ gl }) => {
+    const s = gl.getDrawingBufferSize(new THREE.Vector2());
+    uniforms.iResolution.value.set(Math.max(1, s.x), Math.max(1, s.y), 1);
+  });
+  return (
+    <mesh renderOrder={6} frustumCulled={false}>
+      <planeGeometry args={[2, 2]} />
+      <shaderMaterial
+        ref={matRef}
+        vertexShader={WARP_VERT}
+        fragmentShader={warpStripesFrag}
+        uniforms={uniforms}
+        transparent
+        depthTest={false}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
+// Fullscreen quad that paints the refraction FBO (background) to screen.
+function BackgroundDisplay({ texture }: { texture: THREE.Texture }) {
+  const uniforms = useMemo(() => ({ tBg: { value: texture } }), [texture]);
+  return (
+    <mesh renderOrder={-10} frustumCulled={false}>
+      <planeGeometry args={[2, 2]} />
+      <shaderMaterial
+        uniforms={uniforms}
+        depthTest={false}
+        depthWrite={false}
+        vertexShader={`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.999, 1.0); }`}
+        fragmentShader={`varying vec2 vUv; uniform sampler2D tBg; void main(){ gl_FragColor = texture2D(tBg, vUv); }`}
+      />
+    </mesh>
+  );
+}
+
+function Scene() {
+  const { resolved } = useThemeMode();
+  const dark = resolved === "dark";
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+  const heroRef = useRef<THREE.Group>(null);
+  const footerRef = useRef<THREE.Group>(null);
+  const warpMat = useRef<THREE.ShaderMaterial>(null);
+
+  // dedicated background scene → FBO that the glass refracts (and we paint to screen).
+  const bgScene = useMemo(() => new THREE.Scene(), []);
+  const fbo = useMemo(
+    () =>
+      new THREE.WebGLRenderTarget(2, 2, {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        type: THREE.UnsignedByteType,
+      }),
+    [],
+  );
+  useEffect(() => () => fbo.dispose(), [fbo]);
+
+  useFrame((state) => {
+    const { gl, camera } = state;
+    const db = gl.getDrawingBufferSize(new THREE.Vector2());
+    if (fbo.width !== db.x || fbo.height !== db.y) fbo.setSize(db.x, db.y);
+    const prevRT = gl.getRenderTarget();
+    gl.setRenderTarget(fbo);
+    gl.render(bgScene, camera);
+    gl.setRenderTarget(prevRT);
+
+    // scroll-driven scene: each section's 3D content is centred when its section
+    // scrolls into view, then moves up & away (matches the live choreography).
+    {
+      const scrollTop = scrollEnv.getScrollTopPx();
+      const vh = scrollEnv.getViewportHeightPx() || state.size.height || 1;
+      const max = Math.max(1, (scrollEnv.getContainerEl()?.scrollHeight ?? 0) - vh);
+      const persp = camera as THREE.PerspectiveCamera;
+      const worldH = 2 * Math.abs(camera.position.z) * Math.tan((persp.fov * Math.PI) / 360);
+      const worldPerPx = worldH / vh;
+      const place = (g: THREE.Group | null, centerFrac: number, visibleSpanFrac: number) => {
+        if (!g) return;
+        const centerPx = centerFrac * max;
+        g.position.y = (scrollTop - centerPx) * worldPerPx;
+        g.visible = Math.abs(scrollTop - centerPx) < visibleSpanFrac * max + vh;
+      };
+      place(heroRef.current, 0, 0.05);
+      place(footerRef.current, FOOTER_CENTER, 0.1);
+
+      // warp opacity + intensity follow the Innovate scroll range (density grows w/ scroll)
+      if (warpMat.current) {
+        const p = scrollTop / max;
+        const fadeIn = THREE.MathUtils.smoothstep(p, WARP_IN, WARP_IN + 0.05);
+        const fadeOut = 1 - THREE.MathUtils.smoothstep(p, WARP_OUT - 0.05, WARP_OUT);
+        warpMat.current.uniforms.uOpacity.value = Math.min(fadeIn, fadeOut);
+        const through = THREE.MathUtils.clamp((p - WARP_IN) / (WARP_OUT - WARP_IN), 0, 1);
+        warpMat.current.uniforms.iTime.value = through * 2.0; // 0→2 over the section
+      }
+    }
+
+    // subtle pointer-driven camera parallax
+    const p = usePointerStore.getState();
+    camera.position.x += (p.nx * 0.8 - camera.position.x) * 0.06;
+    camera.position.y += (p.ny * 0.6 - camera.position.y) * 0.06;
+    camera.lookAt(0, 0, 0);
+  }, -1);
+
+  return (
+    <>
+      {createPortal(<BackgroundGradient dark={dark} layer={0} />, bgScene)}
+      <BackgroundDisplay texture={fbo.texture} />
+      {/* scroll-choreographed 3D content (home only) */}
+      {isHome && (
+        <>
+          <group ref={heroRef}>
+            <GlassModel url="/model/hello.gltf" scale={22} layer={0} fbo={fbo} brightness={2.3} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
+            <GlassModel url="/model/cursor.glb" scale={0.1} layer={0} fbo={fbo} rotation={[0, 0, -0.4]} brightness={2.3} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
+          </group>
+          {/* fixed fullscreen warp covering the whole Innovate scroll range */}
+          <WarpScreen matRef={warpMat} />
+          <group ref={footerRef} position={[0, -2, 0]}>
+            {/* cnt is a thick blocky model → recompute normals (export normals render dark) + lighter tint */}
+            <GlassModel url="/model/cnt.gltf" scale={14} layer={0} fbo={fbo} recomputeNormals tint={{ ...BLUE_TINT, mix: 0.28, dark: dark ? 1 : 0 }} />
+          </group>
+        </>
+      )}
+      <DotGridOverlay dark={dark} opacity={0} pixelSize={4} radiusScale={0.9} />
+    </>
+  );
+}
+
+export default function MainCanvas() {
+  const [fov, setFov] = useState(60);
+  useEffect(() => {
+    const update = () => setFov(window.innerWidth >= 1024 ? 60 : 38);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  return (
+    <Canvas dpr={[1, 2]} camera={{ position: [0, 0, 22], fov }} gl={{ alpha: true, antialias: true }} style={{ width: "100%", height: "100%" }}>
+      <Suspense fallback={null}>
+        <Scene />
+      </Suspense>
+    </Canvas>
+  );
+}
