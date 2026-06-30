@@ -209,6 +209,18 @@ function Scene() {
       place(heroRef.current, 0, 0.05);
       place(footerRef.current, FOOTER_CENTER, 0.1);
 
+      // scroll-driven glass rotation (04-webgl.md §4c, scrollSyncFactor 0.72) + gentle idle float
+      const tNow = state.clock.elapsedTime;
+      if (heroRef.current) {
+        const prog = THREE.MathUtils.clamp(scrollTop / vh, 0, 1);
+        heroRef.current.rotation.y = prog * 0.45 * 0.72 + Math.sin(tNow * 0.4) * 0.03;
+        heroRef.current.rotation.x = prog * -0.18 * 0.72 + Math.sin(tNow * 0.33) * 0.02;
+      }
+      if (footerRef.current) {
+        const fprog = THREE.MathUtils.clamp((scrollTop - FOOTER_CENTER * max) / vh + 0.5, 0, 1);
+        footerRef.current.rotation.y = (fprog - 0.5) * 0.4 * 0.72 + Math.sin(tNow * 0.35 + 1.0) * 0.025;
+      }
+
       // warp opacity + intensity follow the Innovate scroll range (density grows w/ scroll)
       if (warpMat.current) {
         const p = scrollTop / max;
