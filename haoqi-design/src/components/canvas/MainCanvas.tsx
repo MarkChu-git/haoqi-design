@@ -169,7 +169,10 @@ function Scene() {
         <>
           <group ref={heroRef}>
             <GlassModel url="/model/hello.gltf" scale={22} layer={0} fbo={fbo} brightness={1.0} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
-            <GlassModel url="/model/cursor.glb" scale={0.1} layer={0} fbo={fbo} rotation={[0, 0, -0.4]} brightness={1.0} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
+            {/* glass arrow / paper-plane, lower-right of the wordmark */}
+            <group position={[8.5, -5, 2]} rotation={[0, 0, -0.5]}>
+              <GlassModel url="/model/cursor.glb" scale={0.13} layer={0} fbo={fbo} brightness={1.0} tint={{ a: [0.05, 0.45, 1, 0.85], b: [0.3, 0.65, 1, 0.85], mix: 0.8, dark: dark ? 1 : 0 }} />
+            </group>
           </group>
           {/* fixed fullscreen warp covering the whole Innovate scroll range */}
           <WarpScreen matRef={warpMat} />
