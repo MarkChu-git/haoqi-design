@@ -8,6 +8,7 @@ import { SoundButton } from "./SoundButton";
 import { Clock } from "./Clock";
 import { Coords } from "./Coords";
 import { RotatingGlobe } from "./RotatingGlobe";
+import { ScrambleText } from "./ScrambleText";
 
 const WDTH_HEAVY = { fontVariationSettings: '"wght" 700, "wdth" 120' } as const;
 
@@ -42,14 +43,14 @@ export function Header() {
             onClick={() => scrollToSection(SELECTED_WORK_SECTION_ID)}
             className={cx(HOVER_BOX, "p-2 uppercase cursor-pointer")}
           >
-            <span>Work</span>
+            <ScrambleText text="Work" startDelayMs={300} />
           </button>
           <button
             type="button"
             onClick={() => scrollToSection(CONTACT_SECTION_ID)}
             className={cx(HOVER_BOX, "p-2 uppercase cursor-pointer")}
           >
-            <span>Contact</span>
+            <ScrambleText text="Contact" startDelayMs={360} />
           </button>
           <ThemeButton />
           <SoundButton />
