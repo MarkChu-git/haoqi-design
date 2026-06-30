@@ -22,7 +22,8 @@ type ThemeCtx = {
 };
 
 const STORAGE_KEY = "theme";
-const CYCLE: ThemeMode[] = ["system", "light", "dark"];
+// Production cycle order (CHROME chunk, verified literal): light → dark → system.
+const CYCLE: ThemeMode[] = ["light", "dark", "system"];
 const LETTER: Record<ThemeMode, "A" | "L" | "D"> = {
   system: "A",
   light: "L",

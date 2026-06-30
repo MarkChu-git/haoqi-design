@@ -137,7 +137,7 @@ function Scene() {
   useEffect(() => {
     fluid.enabled = true;
     fluid.setPointerColor?.("#c0fe04");
-    fluid.setPointerPixelSize?.(11);
+    fluid.setPointerPixelSize?.(16);
     return () => fluid.dispose?.();
   }, [fluid]);
 
