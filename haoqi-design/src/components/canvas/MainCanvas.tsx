@@ -106,6 +106,7 @@ function Scene() {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const heroRef = useRef<THREE.Group>(null);
+  const cursorFlyRef = useRef<THREE.Group>(null);
   const cursorRef = useRef<THREE.Group>(null);
   const cursorRollRef = useRef<THREE.Group>(null);
   const footerRef = useRef<THREE.Group>(null);
@@ -247,6 +248,16 @@ function Scene() {
       if (cursorRollRef.current) {
         cursorRollRef.current.rotation.x = tNow * 0.9 + heroProg * Math.PI * 4;
       }
+      // paper-plane flies along a curved arc across the page as you scroll the hero→work range
+      if (cursorFlyRef.current) {
+        const flyT = THREE.MathUtils.clamp(scrollTop / (vh * 2.2), 0, 1.1);
+        cursorFlyRef.current.visible = flyT < 1.05;
+        cursorFlyRef.current.position.set(
+          12 - flyT * 26,
+          -7 - Math.sin(Math.min(flyT, 1) * Math.PI) * 2.5,
+          2,
+        );
+      }
       if (footerRef.current) {
         const fprog = THREE.MathUtils.clamp((scrollTop - FOOTER_CENTER * max) / vh + 0.5, 0, 1);
         footerRef.current.rotation.y = (fprog - 0.5) * 0.4 * 0.72 + Math.sin(tNow * 0.35 + 1.0) * 0.025;
@@ -294,9 +305,12 @@ function Scene() {
         <>
           <group ref={heroRef}>
             <GlassModel url="/model/hello.gltf" scale={30} layer={0} fbo={fbo} brightness={0.88} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
-            {/* glass arrow / paper-plane. Outer group AIMS it down-right; inner group BARREL-ROLLS
-                it around its own nose-to-tail axis (local X), animated in useFrame. */}
-            <group ref={cursorRef} position={[12, -7, 2]} rotation={[0, 0, -0.5]}>
+          </group>
+          {/* glass paper-plane: flies along a scroll-linked CURVED ARC across the page (hero
+              lower-right → through the work section → exits) — NOT hero-bound. cursorFlyRef = arc
+              position; cursorRef = aim; cursorRollRef = barrel-roll around the nose axis. */}
+          <group ref={cursorFlyRef} position={[12, -7, 2]}>
+            <group ref={cursorRef} rotation={[0, 0, -0.5]}>
               <group ref={cursorRollRef}>
                 <GlassModel url="/model/cursor.glb" scale={0.16} layer={0} fbo={fbo} brightness={0.78} tint={{ a: [0.05, 0.45, 1, 0.9], b: [0.3, 0.65, 1, 0.9], mix: 0.9, dark: dark ? 1 : 0 }} />
               </group>
