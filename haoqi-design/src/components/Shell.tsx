@@ -6,6 +6,7 @@ import { GridOverlay } from "@/components/chrome/GridOverlay";
 import { LoadingBar } from "@/components/chrome/LoadingBar";
 import { BackgroundCanvas } from "@/components/canvas/BackgroundCanvas";
 import { ForegroundCanvas } from "@/components/canvas/ForegroundCanvas";
+import { TransitionOverlay } from "@/components/canvas/TransitionOverlay";
 import { LenisScroll } from "@/components/providers/LenisScroll";
 
 /**
@@ -16,36 +17,37 @@ import { LenisScroll } from "@/components/providers/LenisScroll";
  */
 export function Shell({ children }: { children: React.ReactNode }) {
   const [progress, setProgress] = useState(0);
-  const [revealed, setRevealed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [entryDone, setEntryDone] = useState(false);
 
   useEffect(() => {
     let p = 0;
     const id = setInterval(() => {
-      p = Math.min(1, p + 0.06 + Math.random() * 0.04);
+      p = Math.min(1, p + 0.05 + Math.random() * 0.04);
       setProgress(p);
       if (p >= 1) {
         clearInterval(id);
-        setTimeout(() => setRevealed(true), 250);
+        setTimeout(() => setLoaded(true), 200);
       }
-    }, 70);
+    }, 80);
     return () => clearInterval(id);
   }, []);
 
   return (
     <>
+      <BackgroundCanvas />
       <ForegroundCanvas />
-      <LoadingBar progress={progress} done={revealed} />
 
       {/* NOTE: no `transform` here — it would create a containing block and break the
           position:fixed scroll container (Lenis) inside, killing scrolling. Opacity only. */}
       <div
-        aria-hidden={!revealed}
+        aria-hidden={!loaded}
         style={{
-          opacity: revealed ? 1 : 0,
-          transition: "opacity 900ms cubic-bezier(0.22,1,0.36,1)",
-          pointerEvents: revealed ? undefined : "none",
+          opacity: loaded ? 1 : 0,
+          transition: "opacity 800ms cubic-bezier(0.22,1,0.36,1)",
+          pointerEvents: loaded ? undefined : "none",
         }}
-        className={revealed ? "" : "select-none"}
+        className={loaded ? "" : "select-none"}
       >
         <GridOverlay />
         <Header />
@@ -56,7 +58,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      <BackgroundCanvas />
+      {/* intro: dot-hole stays closed (covered, cream/dark) during loading, then opens to
+          reveal the hero — reusing the route-transition MaskedDotsEffect (matches the live). */}
+      {!entryDone && (
+        <TransitionOverlay
+          initialCovered
+          open={!loaded}
+          duration={1.1}
+          zClass="z-45"
+          onComplete={(o) => {
+            if (!o) setEntryDone(true);
+          }}
+        />
+      )}
+
+      <LoadingBar progress={progress} done={loaded} />
     </>
   );
 }

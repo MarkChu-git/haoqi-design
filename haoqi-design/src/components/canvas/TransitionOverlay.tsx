@@ -63,11 +63,13 @@ function MaskDriver({
   duration,
   onComplete,
   materialRef,
+  initialCovered = false,
 }: {
   open: boolean;
   duration: number;
   onComplete: (open: boolean) => void;
   materialRef: React.RefObject<THREE.ShaderMaterial | null>;
+  initialCovered?: boolean;
 }) {
   const { resolved } = useThemeMode();
   const { size } = useThree();
@@ -97,8 +99,8 @@ function MaskDriver({
     invalidate();
   }, [size.width, size.height, color, materialRef, invalidate]);
 
-  const cur = useRef(0);
-  const from = useRef(0);
+  const cur = useRef(initialCovered ? 1 : 0);
+  const from = useRef(initialCovered ? 1 : 0);
   const to = useRef(0);
   const startT = useRef<number | null>(null);
   const done = useRef(false);
@@ -175,17 +177,29 @@ function DotsComposer({ maskMaterialRef, pixelSize }: { maskMaterialRef: React.R
   );
 }
 
-export function TransitionOverlay({ open, duration = 0.7, onComplete }: { open: boolean; duration?: number; onComplete: (open: boolean) => void }) {
+export function TransitionOverlay({
+  open,
+  duration = 0.7,
+  onComplete,
+  initialCovered = false,
+  zClass = "z-40",
+}: {
+  open: boolean;
+  duration?: number;
+  onComplete: (open: boolean) => void;
+  initialCovered?: boolean;
+  zClass?: string;
+}) {
   const maskRef = useRef<THREE.ShaderMaterial>(null);
   return (
-    <div className="z-40 fixed inset-0 pointer-events-none" aria-hidden="true">
+    <div className={`${zClass} fixed inset-0 pointer-events-none`} aria-hidden="true">
       <Canvas
         dpr={[1, 2]}
         frameloop="demand"
         gl={{ alpha: true, antialias: false, premultipliedAlpha: true, depth: false, stencil: false, powerPreference: "high-performance" }}
         style={{ width: "100%", height: "100%", pointerEvents: "none" }}
       >
-        <MaskDriver open={open} duration={duration} onComplete={onComplete} materialRef={maskRef} />
+        <MaskDriver open={open} duration={duration} onComplete={onComplete} materialRef={maskRef} initialCovered={initialCovered} />
         <DotsComposer maskMaterialRef={maskRef} pixelSize={32} />
       </Canvas>
     </div>
