@@ -318,8 +318,8 @@ function Scene() {
           </group>
           {/* fixed fullscreen warp covering the whole Innovate scroll range */}
           <WarpScreen matRef={warpMat} />
-          <group ref={footerRef} position={[0, -2, 0]}>
-            <GlassModel url="/model/cnt.gltf" scale={14} layer={0} fbo={fbo} brightness={0.92} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
+          <group ref={footerRef} position={[0, -1, 0]}>
+            <GlassModel url="/model/cnt.gltf" scale={19} layer={0} fbo={fbo} brightness={1.0} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
           </group>
         </>
       )}
