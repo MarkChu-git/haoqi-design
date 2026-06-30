@@ -106,6 +106,7 @@ function Scene() {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const heroRef = useRef<THREE.Group>(null);
+  const cursorRef = useRef<THREE.Group>(null);
   const footerRef = useRef<THREE.Group>(null);
   const warpMat = useRef<THREE.ShaderMaterial>(null);
   // camera parallax state (A3 / WEBGL cK)
@@ -232,10 +233,16 @@ function Scene() {
 
       // scroll-driven glass rotation (04-webgl.md §4c, scrollSyncFactor 0.72) + gentle idle float
       const tNow = state.clock.elapsedTime;
+      const heroProg = THREE.MathUtils.clamp(scrollTop / vh, 0, 1);
       if (heroRef.current) {
-        const prog = THREE.MathUtils.clamp(scrollTop / vh, 0, 1);
-        heroRef.current.rotation.y = prog * 0.45 * 0.72 + Math.sin(tNow * 0.4) * 0.03;
-        heroRef.current.rotation.x = prog * -0.18 * 0.72 + Math.sin(tNow * 0.33) * 0.02;
+        heroRef.current.rotation.y = heroProg * 0.45 * 0.72 + Math.sin(tNow * 0.4) * 0.03;
+        heroRef.current.rotation.x = heroProg * -0.18 * 0.72 + Math.sin(tNow * 0.33) * 0.02;
+      }
+      // cursor / paper-plane: gentle idle tumble + scroll-scrubbed 720° spin (B2: cursor 45/0/720)
+      if (cursorRef.current) {
+        cursorRef.current.rotation.z = -0.5 + tNow * 0.5 + heroProg * Math.PI * 4;
+        cursorRef.current.rotation.y = Math.sin(tNow * 0.6) * 0.35;
+        cursorRef.current.rotation.x = Math.sin(tNow * 0.45) * 0.2;
       }
       if (footerRef.current) {
         const fprog = THREE.MathUtils.clamp((scrollTop - FOOTER_CENTER * max) / vh + 0.5, 0, 1);
@@ -283,10 +290,10 @@ function Scene() {
       {isHome && (
         <>
           <group ref={heroRef}>
-            <GlassModel url="/model/hello.gltf" scale={22} layer={0} fbo={fbo} brightness={0.92} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
-            {/* glass arrow / paper-plane, lower-right of the wordmark */}
-            <group position={[8.5, -5, 2]} rotation={[0, 0, -0.5]}>
-              <GlassModel url="/model/cursor.glb" scale={0.13} layer={0} fbo={fbo} brightness={1.0} tint={{ a: [0.05, 0.45, 1, 0.85], b: [0.3, 0.65, 1, 0.85], mix: 0.8, dark: dark ? 1 : 0 }} />
+            <GlassModel url="/model/hello.gltf" scale={30} layer={0} fbo={fbo} brightness={0.88} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
+            {/* glass arrow / paper-plane, lower-right of the wordmark; rotation animated in useFrame */}
+            <group ref={cursorRef} position={[12, -7, 2]} rotation={[0, 0, -0.5]}>
+              <GlassModel url="/model/cursor.glb" scale={0.16} layer={0} fbo={fbo} brightness={1.0} tint={{ a: [0.05, 0.45, 1, 0.85], b: [0.3, 0.65, 1, 0.85], mix: 0.8, dark: dark ? 1 : 0 }} />
             </group>
           </group>
           {/* fixed fullscreen warp covering the whole Innovate scroll range */}

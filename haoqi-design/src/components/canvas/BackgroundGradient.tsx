@@ -49,10 +49,11 @@ const FRAG = /* glsl */ `
   }
 `;
 
-// theme palettes
+// theme palettes — saturated sky blue (the glass refracts this; a too-white sky → pale glass)
 const SKY = {
-  light: { top: "#cbe2ff", bottom: "#9ac4f7", glow: "#ffffff" },
-  dark: { top: "#0c1a4a", bottom: "#2c4ad0", glow: "#8aa6ff" },
+  light: { top: "#a9d0ff", bottom: "#5e9cf0", glow: "#e6f1ff" },
+  // dark = deep navy hero (was too bright/periwinkle); muted glow so it stays dark
+  dark: { top: "#091333", bottom: "#132a67", glow: "#1d3577" },
 };
 const PAGE = { light: "#fbfaf4", dark: "#0f1111" };
 
