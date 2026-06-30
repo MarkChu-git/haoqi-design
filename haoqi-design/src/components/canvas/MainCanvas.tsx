@@ -14,9 +14,8 @@ import { warpStripesFrag } from "./shaders";
 
 // blue accent glass tint (#009dff → #64c3ff)
 const BLUE_TINT: TintConfig = { a: [0, 0.615, 1, 1], b: [0.392, 0.764, 1, 1], mix: 0.8 };
-// light translucent glass for the hero "hello" (lower alpha + absorption so thick
-// parts stay sky-blue instead of going dark navy)
-const HELLO_TINT: TintConfig = { a: [0.5, 0.76, 1, 0.4], b: [0.72, 0.88, 1, 0.4], mix: 0.4 };
+// light translucent sky-blue glass for the hero "hello" / footer wordmark
+const HELLO_TINT: TintConfig = { a: [0.18, 0.55, 1, 0.62], b: [0.42, 0.72, 1, 0.62], mix: 0.62 };
 
 const FOOTER_CENTER = 1.0; // contact footer (last screen)
 // the Innovate section is ~8 viewports tall; the warp covers most of the scroll
@@ -169,14 +168,13 @@ function Scene() {
       {isHome && (
         <>
           <group ref={heroRef}>
-            <GlassModel url="/model/hello.gltf" scale={22} layer={0} fbo={fbo} brightness={2.3} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
-            <GlassModel url="/model/cursor.glb" scale={0.1} layer={0} fbo={fbo} rotation={[0, 0, -0.4]} brightness={2.3} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
+            <GlassModel url="/model/hello.gltf" scale={22} layer={0} fbo={fbo} brightness={1.0} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
+            <GlassModel url="/model/cursor.glb" scale={0.1} layer={0} fbo={fbo} rotation={[0, 0, -0.4]} brightness={1.0} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
           </group>
           {/* fixed fullscreen warp covering the whole Innovate scroll range */}
           <WarpScreen matRef={warpMat} />
           <group ref={footerRef} position={[0, -2, 0]}>
-            {/* cnt is a thick blocky model → recompute normals (export normals render dark) + lighter tint */}
-            <GlassModel url="/model/cnt.gltf" scale={14} layer={0} fbo={fbo} recomputeNormals tint={{ ...BLUE_TINT, mix: 0.28, dark: dark ? 1 : 0 }} />
+            <GlassModel url="/model/cnt.gltf" scale={14} layer={0} fbo={fbo} brightness={1.0} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
           </group>
         </>
       )}

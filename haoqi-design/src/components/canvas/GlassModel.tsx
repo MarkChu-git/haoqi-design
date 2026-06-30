@@ -35,44 +35,44 @@ export function GlassModel({
 }) {
   const { geometry, localYRange } = useMergedGltf(url, recomputeNormals);
   const meshRef = useRef<THREE.Mesh>(null);
+  const matRef = useRef<THREE.ShaderMaterial>(null);
   const uniforms = useMemo(() => makeDispersionUniforms(), []);
-  const { gl, size } = useThree();
-
-  // keep screen resolution (drawing-buffer px) correct — used for screen-space FBO sampling
-  useEffect(() => {
-    const s = gl.getDrawingBufferSize(new THREE.Vector2());
-    uniforms.uScreenResolutionPx.value.set(s.x || size.width, s.y || size.height);
-    uniforms.uTexture.value = fbo.texture;
-  }, [uniforms, gl, size.width, size.height, fbo]);
-
-  useEffect(() => {
-    uniforms.uBrightness.value = brightness;
-  }, [uniforms, brightness]);
-
-  useEffect(() => {
-    uniforms.uTintLocalYRange.value.copy(localYRange);
-    if (tint) {
-      uniforms.uTintEnabled.value = 1;
-      uniforms.uTintColorA.value.set(...tint.a);
-      uniforms.uTintColorB.value.set(...tint.b);
-      uniforms.uTintMix.value = tint.mix ?? 0.8;
-      uniforms.uDark.value = tint.dark ?? 0;
-    }
-  }, [uniforms, localYRange, tint]);
 
   useEffect(() => {
     meshRef.current?.layers.set(layer);
   }, [layer]);
 
+  // IMPORTANT: drive uniforms through the material ref. R3F snapshots the `uniforms`
+  // prop at material creation, so mutating the useMemo'd object does NOT reach the GPU
+  // (this was why the glass rendered black — uTexture stayed null).
+  useEffect(() => {
+    const u = matRef.current?.uniforms;
+    if (!u) return;
+    u.uTintLocalYRange.value.copy(localYRange);
+    u.uBrightness.value = brightness;
+    if (tint) {
+      u.uTintEnabled.value = 1;
+      u.uTintColorA.value.set(...tint.a);
+      u.uTintColorB.value.set(...tint.b);
+      u.uTintMix.value = tint.mix ?? 0.8;
+      u.uDark.value = tint.dark ?? 0;
+    } else {
+      u.uTintEnabled.value = 0;
+    }
+  }, [localYRange, brightness, tint]);
+
   useFrame(({ gl }) => {
-    uniforms.uTexture.value = fbo.texture;
+    const u = matRef.current?.uniforms;
+    if (!u) return;
+    u.uTexture.value = fbo.texture;
     const s = gl.getDrawingBufferSize(new THREE.Vector2());
-    uniforms.uScreenResolutionPx.value.set(s.x, s.y);
+    u.uScreenResolutionPx.value.set(s.x, s.y);
   });
 
   return (
     <mesh ref={meshRef} geometry={geometry} scale={scale} rotation={rotation}>
       <shaderMaterial
+        ref={matRef}
         vertexShader={dispersionVert}
         fragmentShader={dispersionFrag}
         uniforms={uniforms}
