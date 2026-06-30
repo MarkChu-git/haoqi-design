@@ -14,6 +14,7 @@ import { DotGridOverlay } from "./DotGridOverlay";
 import { LensFlarePass, LENS_FLARE_DEFAULTS, LENS_FLARE_TAIL_COLOR } from "./LensFlarePass";
 import { FluidPushPass } from "./FluidPushPass";
 import { warpStripesFrag } from "./shaders";
+import { withBase } from "@/lib/asset";
 
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -315,20 +316,20 @@ function Scene() {
       {isHome && (
         <>
           <group ref={heroRef}>
-            <GlassModel url="/model/hello.gltf" scale={30} layer={0} fbo={fbo} brightness={0.88} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
+            <GlassModel url={withBase("/model/hello.gltf")} scale={30} layer={0} fbo={fbo} brightness={0.88} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
           </group>
           {/* glass paper-plane: flies along a scroll-linked CURVED ARC across the page (hero
               lower-right → through the work section → exits) — NOT hero-bound. cursorFlyRef = arc
               position; cursorRef = aim; cursorRollRef = barrel-roll around the nose axis. */}
           <group ref={cursorFlyRef} position={[12, -7, 2]}>
             <group ref={cursorRef}>
-              <GlassModel url="/model/cursor.glb" scale={0.16} layer={0} fbo={fbo} brightness={0.78} tint={{ a: [0.05, 0.45, 1, 0.9], b: [0.3, 0.65, 1, 0.9], mix: 0.9, dark: dark ? 1 : 0 }} />
+              <GlassModel url={withBase("/model/cursor.glb")} scale={0.16} layer={0} fbo={fbo} brightness={0.78} tint={{ a: [0.05, 0.45, 1, 0.9], b: [0.3, 0.65, 1, 0.9], mix: 0.9, dark: dark ? 1 : 0 }} />
             </group>
           </group>
           {/* fixed fullscreen warp covering the whole Innovate scroll range */}
           <WarpScreen matRef={warpMat} />
           <group ref={footerRef} position={[0, -1, 0]}>
-            <GlassModel url="/model/cnt.gltf" scale={19} layer={0} fbo={fbo} brightness={1.0} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
+            <GlassModel url={withBase("/model/cnt.gltf")} scale={19} layer={0} fbo={fbo} brightness={1.0} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
           </group>
         </>
       )}

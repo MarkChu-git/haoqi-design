@@ -22,18 +22,30 @@ type PasscodeCtx = {
 
 const Ctx = createContext<PasscodeCtx | null>(null);
 
-// Validation lives server-side (/api/passcode). The client only ever sees the
-// boolean access map; the plaintext secret never reaches the bundle.
+// Access is persisted in localStorage so the gate works on the static GitHub
+// Pages build (no server / API route). The unlock screen validates the code
+// client-side and writes the access map via grantPasscodeAccess().
 const CHANGED_EVENT = "passcode-access-changed";
+const PASSCODE_STORE = "hq:passcode-access";
 
 async function fetchAccess(): Promise<AccessMap | null> {
   try {
-    const r = await fetch("/api/passcode", { cache: "no-store" });
-    if (!r.ok) return null;
-    return (await r.json()) as AccessMap;
+    if (typeof window === "undefined") return null;
+    const raw = window.localStorage.getItem(PASSCODE_STORE);
+    return raw ? (JSON.parse(raw) as AccessMap) : {};
   } catch {
     return null;
   }
+}
+
+/** Grant access to a gate (e.g. "/2026") client-side and notify the provider. */
+export function grantPasscodeAccess(gate: string) {
+  try {
+    const cur = JSON.parse(window.localStorage.getItem(PASSCODE_STORE) || "{}");
+    cur[gate] = true;
+    window.localStorage.setItem(PASSCODE_STORE, JSON.stringify(cur));
+    window.dispatchEvent(new CustomEvent(CHANGED_EVENT));
+  } catch {}
 }
 
 /**

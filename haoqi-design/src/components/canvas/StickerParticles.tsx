@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { scrollEnv } from "@/components/providers/LenisScroll";
+import { withBase } from "@/lib/asset";
 
 /**
  * Sticker particle system (chunk 7758f29a, verbatim behaviour).
@@ -152,7 +153,7 @@ export function StickerParticles({ showAtProgress = 0.8, ambientCount = 30, burs
   useEffect(() => {
     let cancelled = false;
     const loader = new THREE.TextureLoader();
-    Promise.all(STICKER_URLS.map((u) => loader.loadAsync(u))).then((texes) => {
+    Promise.all(STICKER_URLS.map((u) => loader.loadAsync(withBase(u)))).then((texes) => {
       if (cancelled) return;
       const imgs = texes.map((t) => t.image as HTMLImageElement);
       const cols = Math.ceil(Math.sqrt(imgs.length));

@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { withBase } from "@/lib/asset";
 
 type ShellMediaCtx = {
   soundOn: boolean;
@@ -30,7 +31,7 @@ export function ShellMediaProvider({ children }: { children: React.ReactNode }) 
       if (stored === "off") setSoundOn(false);
     } catch {}
 
-    const audio = new Audio("/bgm.mp3");
+    const audio = new Audio(withBase("/bgm.mp3"));
     audio.loop = true;
     audio.volume = BGM_VOLUME;
     audio.preload = "auto";

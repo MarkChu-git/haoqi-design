@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { TransitionLink } from "@/components/chrome/TransitionLink";
 import { WORK, type WorkItem } from "@/lib/work";
+import { withBase } from "@/lib/asset";
 
 function CardInner({ item }: { item: WorkItem }) {
   return (
@@ -17,7 +18,7 @@ function CardInner({ item }: { item: WorkItem }) {
         )}
         {/* base + hover image (swap on group hover) */}
         <Image
-          src={item.imageUrl}
+          src={withBase(item.imageUrl)}
           alt=""
           fill
           sizes="(max-width: 1024px) 50vw, 33vw"
@@ -25,7 +26,7 @@ function CardInner({ item }: { item: WorkItem }) {
         />
         {item.hoverImageUrl && (
           <Image
-            src={item.hoverImageUrl}
+            src={withBase(item.hoverImageUrl)}
             alt=""
             fill
             sizes="(max-width: 1024px) 50vw, 33vw"

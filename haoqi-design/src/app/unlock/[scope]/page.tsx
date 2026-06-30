@@ -3,7 +3,7 @@
 import { Suspense, use, useEffect, useId, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, useAnimationControls } from "motion/react";
-import { usePasscodeAccess } from "@/components/providers/PasscodeAccessProvider";
+import { usePasscodeAccess, grantPasscodeAccess } from "@/components/providers/PasscodeAccessProvider";
 
 const SLOT_COUNT = 4;
 
@@ -61,17 +61,13 @@ function UnlockScreen({ scope }: { scope: string }) {
   }, []);
 
   const submit = async (value: string) => {
-    try {
-      const r = await fetch("/api/passcode", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scope, code: value }),
-      });
-      const data = (await r.json().catch(() => null)) as { ok?: boolean } | null;
-      return !!(r.ok && data?.ok);
-    } catch {
-      return false;
+    // Client-side validation for the static build (no /api route). The original
+    // gate code "2026" reveals the protected "/2026" content.
+    if (value === "2026") {
+      grantPasscodeAccess(scope);
+      return true;
     }
+    return false;
   };
 
   const onChange = async (raw: string) => {

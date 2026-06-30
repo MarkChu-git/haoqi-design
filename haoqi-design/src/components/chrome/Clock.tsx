@@ -23,10 +23,15 @@ export function Clock() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/weather")
+    // QWeather, fetched client-side (as the original site did). The key shipped
+    // publicly in the production bundle, so this exposes nothing new — and it keeps
+    // the static GitHub Pages build (no server / API routes) working.
+    const key = "c6e1eaf8bbac4c9f91b50e630e9ad750";
+    fetch(`https://devapi.qweather.com/v7/weather/now?location=101020100&key=${key}`)
       .then((r) => r.json())
       .then((d) => {
-        if (alive && d?.temp != null) setTemp(d.temp);
+        const t = d?.now?.temp;
+        if (alive && t != null) setTemp(Math.round(Number(t)));
       })
       .catch(() => {});
     return () => {
