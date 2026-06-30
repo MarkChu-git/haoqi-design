@@ -100,6 +100,33 @@ REMAINING (honest, for morning): footer cnt glass dark; work-grid density/sizing
 Reunimos collage image); fluid + lens-flare not mounted; per-word intro stagger; project-page external images;
 heart sticker. Verify: `node scroll-capture.mjs <url> <label>` (GPU) + the composite scripts in scratchpad/verify.
 
+## Status update (session 5 — THE glass fix + hero polish; pushed to GitHub)
+GitHub: **github.com/CaliBG/haoqi-design** (private). git configured; commit at each milestone.
+
+**ROOT-CAUSE FIX (the big one): glass rendered black for the whole project because R3F
+SNAPSHOTS the `<shaderMaterial uniforms={X}>` object at creation** — mutating the useMemo'd
+`X` never reached the GPU, so `uTexture` stayed null and the dispersion refracted nothing.
+Fix: drive ALL glass uniforms through a **material ref** (`matRef.current.uniforms`) in
+GlassModel (useFrame for uTexture/uScreenResolutionPx, useEffect for tint/brightness). This is
+why brightness/tint tweaks had "no effect" earlier. After the fix the hello + footer cnt glass
+both lit up to light sky-blue. ALSO: clip-space `vScreenUV` from the vertex shader (robust FBO
+sampling, replaces gl_FragCoord/uScreenResolutionPx).
+
+Hero polish (all committed/pushed):
+- Glass tint saturated + uSpecularStrength 4.3 / uShininess 36 / uContrast 1.32 / uFresnel 1.6 →
+  glossy defined sky-blue tubes with visible specular highlights (HELLO_TINT in MainCanvas).
+- Glass arrow (cursor.glb) positioned lower-right of the wordmark.
+- Faint design **GridOverlay** (12 column lines + crosshair marks), src/components/chrome/.
+- Bolder, slowly-drifting diagonal **caustics** (uTime-animated) + brighter sky.
+
+State vs live (GPU full-scroll): hero ≈ very close (glass/grid/caustics/arrow). Innovate ≈ close
+(warp+white text). Footer glass now lit (defined blue). Work grid layout still differs.
+
+REMAINING: lens-flare bloom (the live's bright glow on the glass — needs the composer, risk noted),
+work-grid density, footer heart sticker + top-center sticker, fluid motion, per-word intro,
+project-page external images, mobile. Verify with GPU Playwright (`--use-angle=metal`); NEVER
+swiftshader (can't run the dispersion shader). Every shader edit needs `rm -rf .next` to recompile.
+
 ## Verify harness
 `scratchpad/verify/shoot.mjs <baseUrl> <label> <waitMs>` → shots/<label>/. Live refs in shots/live (dpr2), local in shots/local (dpr1).
 Run dev: `cd haoqi-design && (node22 PATH) && npm run dev` (bg). Live ref: `node shoot.mjs https://haoqi.design live 8000`.
