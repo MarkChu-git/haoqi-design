@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Canvas, createPortal, useFrame } from "@react-three/fiber";
+import { EffectComposer } from "@react-three/postprocessing";
 import * as THREE from "three";
 import { useThemeMode } from "@/components/providers/ThemeModeProvider";
 import { usePointerStore } from "@/stores/pointer";
@@ -10,6 +11,7 @@ import { scrollEnv } from "@/components/providers/LenisScroll";
 import { BackgroundGradient } from "./BackgroundGradient";
 import { GlassModel, type TintConfig } from "./GlassModel";
 import { DotGridOverlay } from "./DotGridOverlay";
+import { LensFlarePass, LENS_FLARE_DEFAULTS, LENS_FLARE_TAIL_COLOR } from "./LensFlarePass";
 import { warpStripesFrag } from "./shaders";
 
 // blue accent glass tint (#009dff → #64c3ff)
@@ -115,6 +117,16 @@ function Scene() {
   );
   useEffect(() => () => fbo.dispose(), [fbo]);
 
+  // lens-flare bloom pass (the live's bright glow on the glass highlights + caustics)
+  const flare = useMemo(() => new LensFlarePass({ ...LENS_FLARE_DEFAULTS }), []);
+  useEffect(() => {
+    flare.setParams({
+      ...LENS_FLARE_DEFAULTS,
+      tailColor: dark ? LENS_FLARE_TAIL_COLOR.dark : LENS_FLARE_TAIL_COLOR.light,
+    });
+  }, [flare, dark]);
+  useEffect(() => () => flare.dispose?.(), [flare]);
+
   useFrame((state) => {
     const { gl, camera } = state;
     const db = gl.getDrawingBufferSize(new THREE.Vector2());
@@ -182,6 +194,10 @@ function Scene() {
         </>
       )}
       <DotGridOverlay dark={dark} opacity={0} pixelSize={4} radiusScale={0.9} />
+
+      <EffectComposer multisampling={0} frameBufferType={THREE.UnsignedByteType} renderPriority={998}>
+        <primitive object={flare} />
+      </EffectComposer>
     </>
   );
 }
