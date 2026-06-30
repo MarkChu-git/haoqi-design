@@ -107,6 +107,7 @@ function Scene() {
   const isHome = pathname === "/";
   const heroRef = useRef<THREE.Group>(null);
   const cursorRef = useRef<THREE.Group>(null);
+  const cursorRollRef = useRef<THREE.Group>(null);
   const footerRef = useRef<THREE.Group>(null);
   const warpMat = useRef<THREE.ShaderMaterial>(null);
   // camera parallax state (A3 / WEBGL cK)
@@ -238,12 +239,13 @@ function Scene() {
         heroRef.current.rotation.y = heroProg * 0.45 * 0.72 + Math.sin(tNow * 0.4) * 0.03;
         heroRef.current.rotation.x = heroProg * -0.18 * 0.72 + Math.sin(tNow * 0.33) * 0.02;
       }
-      // cursor / paper-plane: gentle idle turn + scroll-scrubbed 720° spin (B2: cursor 45/0/720).
-      // Rotation direction reversed (was spinning the wrong way).
+      // cursor: outer group AIMS it down-right with a gentle bob; inner group BARREL-ROLLS
+      // around the plane's own nose axis (local X) — not a flat screen-plane spin.
       if (cursorRef.current) {
-        cursorRef.current.rotation.z = -0.5 - tNow * 0.4 - heroProg * Math.PI * 4;
-        cursorRef.current.rotation.y = Math.sin(tNow * 0.6) * 0.3;
-        cursorRef.current.rotation.x = Math.sin(tNow * 0.45) * 0.18;
+        cursorRef.current.rotation.z = -0.5 + Math.sin(tNow * 0.5) * 0.1;
+      }
+      if (cursorRollRef.current) {
+        cursorRollRef.current.rotation.x = tNow * 0.9 + heroProg * Math.PI * 4;
       }
       if (footerRef.current) {
         const fprog = THREE.MathUtils.clamp((scrollTop - FOOTER_CENTER * max) / vh + 0.5, 0, 1);
@@ -292,9 +294,12 @@ function Scene() {
         <>
           <group ref={heroRef}>
             <GlassModel url="/model/hello.gltf" scale={30} layer={0} fbo={fbo} brightness={0.88} tint={{ ...HELLO_TINT, dark: dark ? 1 : 0 }} />
-            {/* glass arrow / paper-plane, lower-right of the wordmark; rotation animated in useFrame */}
+            {/* glass arrow / paper-plane. Outer group AIMS it down-right; inner group BARREL-ROLLS
+                it around its own nose-to-tail axis (local X), animated in useFrame. */}
             <group ref={cursorRef} position={[12, -7, 2]} rotation={[0, 0, -0.5]}>
-              <GlassModel url="/model/cursor.glb" scale={0.16} layer={0} fbo={fbo} brightness={1.0} tint={{ a: [0.05, 0.45, 1, 0.85], b: [0.3, 0.65, 1, 0.85], mix: 0.8, dark: dark ? 1 : 0 }} />
+              <group ref={cursorRollRef}>
+                <GlassModel url="/model/cursor.glb" scale={0.16} layer={0} fbo={fbo} brightness={0.78} tint={{ a: [0.05, 0.45, 1, 0.9], b: [0.3, 0.65, 1, 0.9], mix: 0.9, dark: dark ? 1 : 0 }} />
+              </group>
             </group>
           </group>
           {/* fixed fullscreen warp covering the whole Innovate scroll range */}
