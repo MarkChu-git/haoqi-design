@@ -13,6 +13,7 @@ import { GlassModel, type TintConfig } from "./GlassModel";
 import { DotGridOverlay } from "./DotGridOverlay";
 import { LensFlarePass, LENS_FLARE_DEFAULTS, LENS_FLARE_TAIL_COLOR } from "./LensFlarePass";
 import { FluidPushPass } from "./FluidPushPass";
+import { StickerParticles } from "./StickerParticles";
 import { warpStripesFrag } from "./shaders";
 
 function prefersReducedMotion() {
@@ -260,6 +261,8 @@ function Scene() {
           </group>
         </>
       )}
+      {/* falling stickers at the footer + click-spawned bursts anywhere */}
+      <StickerParticles showAtProgress={0.82} />
       <DotGridOverlay dark={dark} opacity={0} pixelSize={4} radiusScale={0.9} />
 
       <EffectComposer multisampling={0} frameBufferType={THREE.UnsignedByteType} renderPriority={998}>

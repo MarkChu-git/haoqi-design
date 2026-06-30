@@ -51,6 +51,12 @@ export const scrollEnv = {
     return 1;
   },
 
+  getMaxScrollPx(): number {
+    const w = scrollEnvState.wrapper;
+    if (w) return Math.max(1, w.scrollHeight - w.clientHeight);
+    return 1;
+  },
+
   /** Smooth-scroll to an element, a `#hash`, or a pixel offset. */
   scrollTo(
     target: string | number | HTMLElement,
