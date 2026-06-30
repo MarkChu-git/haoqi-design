@@ -184,7 +184,12 @@ function Scene() {
     const now = state.clock.elapsedTime * 1000;
     if (speedSq > 1) lastMoveTime.current = now;
     const idle = now - lastMoveTime.current > 600;
-    const fluidEnabled = !isMobile && !reduced && !idle;
+    // the fluid ripple/trail belongs to the hero; over the Innovate warp it smears
+    // the radial rays — disable it through the warp scroll range.
+    const maxScroll = scrollEnv.getMaxScrollPx();
+    const frac = maxScroll > 0 ? scrollEnv.getScrollTopPx() / maxScroll : 0;
+    const inWarp = frac > WARP_IN - 0.03 && frac < WARP_OUT + 0.03;
+    const fluidEnabled = !isMobile && !reduced && !idle && !inWarp;
     fluid.enabled = fluidEnabled;
     fluid.setEffectEnabled(fluidEnabled);
     fluid.setPointer(pointerPx.current);
