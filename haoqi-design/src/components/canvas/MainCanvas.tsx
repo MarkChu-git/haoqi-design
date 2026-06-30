@@ -136,8 +136,10 @@ function Scene() {
   }, [flare, dark]);
   useEffect(() => () => flare.dispose?.(), [flare]);
 
-  // GPU fluid: the scene ripples/displaces as the pointer moves (the signature mouse effect)
-  const fluid = useMemo(() => new FluidPushPass({}), []);
+  // GPU fluid: the scene ripples/displaces as the pointer moves (the signature mouse effect).
+  // Tuned to a GENTLE ripple — full-strength (strength .3 / force 3000) smears the hello into
+  // streaks on fast cursor moves; softened displacement + faster dissipation keeps it subtle.
+  const fluid = useMemo(() => new FluidPushPass({ strength: 0.11, velocityScale: 0.5, velocityDissipation: 4 }), []);
   useEffect(() => {
     fluid.enabled = true;
     fluid.setPointerColor?.("#c0fe04");
@@ -165,8 +167,14 @@ function Scene() {
     if (ok) {
       const px = uvx * state.size.width * dpr;
       const py = uvy * state.size.height * dpr;
-      if (prevPointerPx.current.x >= 0) pointerDelta.current.set(px - prevPointerPx.current.x, py - prevPointerPx.current.y);
-      else pointerDelta.current.set(0, 0);
+      if (prevPointerPx.current.x >= 0) {
+        // clamp per-frame delta so a fast/teleporting cursor can't inject a huge splat
+        const maxStep = 90 * dpr;
+        pointerDelta.current.set(
+          THREE.MathUtils.clamp(px - prevPointerPx.current.x, -maxStep, maxStep),
+          THREE.MathUtils.clamp(py - prevPointerPx.current.y, -maxStep, maxStep),
+        );
+      } else pointerDelta.current.set(0, 0);
       pointerPx.current.set(px, py);
       prevPointerPx.current.set(px, py);
     } else {
