@@ -23,16 +23,18 @@ const FRAG = /* glsl */ `
   uniform vec3 uGlow;
   uniform float uCaustic;   // 0..1 strength of the sunlight caustics
   uniform float uAspect;
-  // bold diagonal sunlight caustic bands (sunlight-through-water)
+  uniform float uTime;
+  // bold, wavy diagonal sunlight caustic bands (sunlight-through-water), slowly drifting
   float caustic(vec2 uv){
     vec2 p = uv; p.x *= uAspect;
-    float d1 = p.x * 1.0 + p.y * 0.85;   // main diagonal
-    float d2 = p.x * 1.35 - p.y * 0.5;   // crossing diagonal
+    float warp = sin(p.y * 7.0 + uTime * 0.25) * 0.06 + sin(p.x * 5.0 - uTime * 0.2) * 0.04;
+    float d1 = (p.x + warp) * 1.0 + p.y * 0.82;   // main diagonal
+    float d2 = (p.x - warp) * 1.3 - p.y * 0.45;   // crossing diagonal
     float c = 0.0;
-    c += smoothstep(0.55, 1.0, sin(d1 * 13.0) * 0.5 + 0.5);
-    c += smoothstep(0.62, 1.0, sin(d1 * 21.0 + 1.7) * 0.5 + 0.5) * 0.7;
-    c += smoothstep(0.70, 1.0, sin(d2 * 9.0 + 0.4) * 0.5 + 0.5) * 0.8;
-    c += smoothstep(0.78, 1.0, sin(d2 * 17.0 + 3.1) * 0.5 + 0.5) * 0.5;
+    c += smoothstep(0.58, 0.96, sin(d1 * 11.0 + uTime * 0.35) * 0.5 + 0.5);
+    c += smoothstep(0.68, 1.0, sin(d1 * 18.0 + 1.7 - uTime * 0.28) * 0.5 + 0.5) * 0.85;
+    c += smoothstep(0.72, 1.0, sin(d2 * 8.0 + 0.4 + uTime * 0.22) * 0.5 + 0.5) * 0.75;
+    c += smoothstep(0.80, 1.0, sin(d2 * 15.0 + 3.1) * 0.5 + 0.5) * 0.5;
     return c;
   }
   void main(){
@@ -72,6 +74,7 @@ export function BackgroundGradient({ dark, layer = 0 }: { dark: boolean; layer?:
       uGlow: { value: new THREE.Color() },
       uCaustic: { value: 1 },
       uAspect: { value: 1.6 },
+      uTime: { value: 0 },
     }),
     [],
   );
@@ -90,7 +93,8 @@ export function BackgroundGradient({ dark, layer = 0 }: { dark: boolean; layer?:
     meshRef.current?.layers.set(layer);
   }, [layer]);
 
-  useFrame(({ size }) => {
+  useFrame(({ size, clock }) => {
+    uniforms.uTime.value = clock.elapsedTime;
     const max = Math.max(1, (scrollEnv.getContainerEl()?.scrollHeight ?? 0) - (scrollEnv.getViewportHeightPx() || 1));
     const p = THREE.MathUtils.clamp(scrollEnv.getScrollTopPx() / max, 0, 1);
     const sky = skyAmount(p);

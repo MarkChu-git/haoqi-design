@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Header } from "@/components/chrome/Header";
+import { GridOverlay } from "@/components/chrome/GridOverlay";
 import { LoadingBar } from "@/components/chrome/LoadingBar";
 import { BackgroundCanvas } from "@/components/canvas/BackgroundCanvas";
 import { ForegroundCanvas } from "@/components/canvas/ForegroundCanvas";
@@ -46,6 +47,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         }}
         className={revealed ? "" : "select-none"}
       >
+        <GridOverlay />
         <Header />
         <div className="fixed inset-0 w-full h-full">
           <LenisScroll>
