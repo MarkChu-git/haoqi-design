@@ -29,7 +29,8 @@ export function ForegroundCanvas() {
         gl={{ alpha: true, antialias: true }}
         style={{ width: "100%", height: "100%", pointerEvents: "none" }}
       >
-        <StickerParticles showAtProgress={0.82} />
+        {/* live footer is sparse — a few stickers drifting, not a dense rain */}
+        <StickerParticles showAtProgress={0.82} ambientCount={8} burstCount={12} />
       </Canvas>
     </div>
   );
