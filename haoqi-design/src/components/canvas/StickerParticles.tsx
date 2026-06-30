@@ -16,16 +16,20 @@ import { scrollEnv } from "@/components/providers/LenisScroll";
 
 const STICKER_URLS = Array.from({ length: 12 }, (_, i) => `/sticker_img/s_${String(i + 1).padStart(2, "0")}.png`);
 
+// Production config (chunk 7758f29a) assumes a smaller world scale than our scene
+// (our visible world-Y band is ~±10; theirs implies ~±24). positionY / fallDistance /
+// spawnHeight are scaled down to keep the ambient fall inside our viewport. Click spawn is
+// unaffected (its origin cancels positionY) and the *behaviour* is unchanged.
 const CFG = {
-  spawnWidth: 32,
-  clickSpawnWidth: 24,
-  spawnHeight: 24,
-  clickSpawnHeight: 24,
-  positionY: 24,
-  fallDistance: 48,
-  zDepth: 4,
-  zOffset: -6,
-  windStrength: 1.8,
+  spawnWidth: 26,
+  clickSpawnWidth: 22,
+  spawnHeight: 9,
+  clickSpawnHeight: 20,
+  positionY: 12,
+  fallDistance: 28,
+  zDepth: 2,
+  zOffset: -2,
+  windStrength: 1.4,
   windFrequency: 0.3,
   scale: 1.4,
   clickScale: 1.4,
@@ -122,7 +126,7 @@ function pickFreeTexture(texCount: number, used: Set<number>): number {
   return free[Math.floor(Math.random() * free.length)];
 }
 
-export function StickerParticles({ showAtProgress = 0.8, particleCount = 12 }: { showAtProgress?: number; particleCount?: number }) {
+export function StickerParticles({ showAtProgress = 0.8, ambientCount = 30, burstCount = 14 }: { showAtProgress?: number; ambientCount?: number; burstCount?: number }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const { camera, gl } = useThree();
   const raycaster = useRef(new THREE.Raycaster());
@@ -131,7 +135,6 @@ export function StickerParticles({ showAtProgress = 0.8, particleCount = 12 }: {
   const particles = useRef<Particle[]>([]);
   const inited = useRef(false);
   const elapsed = useRef(0);
-  const lastRecycle = useRef(0);
   const dummy = useRef(new THREE.Object3D());
 
   // load the 12 sticker textures, then pack into an atlas
@@ -183,14 +186,15 @@ export function StickerParticles({ showAtProgress = 0.8, particleCount = 12 }: {
       tex.generateMipmaps = false; tex.needsUpdate = true;
       atlas.current = { texture: tex, uvRects, aspects };
       material.uniforms.map.value = tex;
-      // init ambient particles
-      const ps = makeParticles(particleCount, aspects.length, false);
-      for (const p of ps) spawn(p, "scroll");
+      // init ambient particles, pre-distributed across the fall path so a few are
+      // already mid-screen the moment the footer scrolls into view (not all stacked above)
+      const ps = makeParticles(ambientCount, aspects.length, false);
+      for (const p of ps) { spawn(p, "scroll"); p.position.y -= Math.random() * CFG.fallDistance; }
       particles.current = ps;
       inited.current = true;
     });
     return () => { cancelled = true; atlas.current?.texture.dispose(); };
-  }, [material, particleCount]);
+  }, [material, ambientCount]);
 
   // pointer TAP -> spawn a staggered burst of one-shot stickers at the cursor.
   // Listen on window (the canvas is pointer-events:none so scroll keeps working);
@@ -221,7 +225,7 @@ export function StickerParticles({ showAtProgress = 0.8, particleCount = 12 }: {
       raycaster.current.setFromCamera(ndc.current, camera);
       const hit = new THREE.Vector3();
       if (!raycaster.current.ray.intersectPlane(plane.current, hit)) return;
-      const burst = makeParticles(particleCount, atlas.current.aspects.length, true);
+      const burst = makeParticles(burstCount, atlas.current.aspects.length, true);
       let delay = 0.05 * Math.random();
       for (const p of burst) { p.hasStarted = false; p.dead = false; p.emitAt = delay + elapsed.current; delay += 0.04 + 0.04 * Math.random(); p.originX = hit.x; p.originY = hit.y - CFG.positionY; p.originZ = 0; }
       particles.current = particles.current.concat(burst);
@@ -230,7 +234,7 @@ export function StickerParticles({ showAtProgress = 0.8, particleCount = 12 }: {
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     return () => { window.removeEventListener("pointerdown", onDown); window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
-  }, [gl, camera, particleCount]);
+  }, [gl, camera, burstCount]);
 
   useFrame((_, dt) => {
     const mesh = meshRef.current;
@@ -263,11 +267,10 @@ export function StickerParticles({ showAtProgress = 0.8, particleCount = 12 }: {
       fade = THREE.MathUtils.clamp(fade, 0, 1);
       if (p.position.y < p.startY - CFG.fallDistance) {
         if (p.isOneShot) { p.dead = true; anyDead = true; continue; }
+        // ambient: loop straight back to the top (continuous rain, no emit delay)
         used.delete(p.textureIndex);
+        spawn(p, "scroll");
         p.textureIndex = pickFreeTexture(a.aspects.length, used);
-        p.emitAt = Math.max(lastRecycle.current, u) + (0.04 + 0.04 * Math.random());
-        lastRecycle.current = p.emitAt;
-        p.hasStarted = false;
         continue;
       }
       p.scale = fade;
