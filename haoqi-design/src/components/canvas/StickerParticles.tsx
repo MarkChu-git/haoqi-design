@@ -201,11 +201,16 @@ export function StickerParticles({ showAtProgress = 0.8, ambientCount = 30, burs
   // the canvas rect is still used to project the click into NDC.
   useEffect(() => {
     const el = gl.domElement;
-    let down: { id: number; type: string; x: number; y: number; at: number; cancelled: boolean } | null = null;
+    let down: { id: number; type: string; x: number; y: number; at: number; cancelled: boolean; ui: boolean } | null = null;
+    // a click on an interactive control (nav, links, toggles, cards, inputs) should NOT
+    // spawn stickers — only "empty"/content-surface taps do (matches production, where the
+    // handler sits on the canvas behind the DOM and never receives UI clicks).
+    const isUi = (t: EventTarget | null) =>
+      t instanceof Element && !!t.closest('a, button, input, textarea, select, label, [role="button"], [contenteditable="true"]');
     const onDown = (e: PointerEvent) => {
       if (!e.isPrimary) return;
       if ((e.pointerType === "mouse" || e.pointerType === "pen") && e.button !== 0) return;
-      down = { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, at: e.timeStamp || performance.now(), cancelled: false };
+      down = { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, at: e.timeStamp || performance.now(), cancelled: false, ui: isUi(e.target) };
     };
     const onMove = (e: PointerEvent) => {
       if (!down || e.pointerId !== down.id || down.cancelled) return;
@@ -216,6 +221,7 @@ export function StickerParticles({ showAtProgress = 0.8, ambientCount = 30, burs
     const onUp = (e: PointerEvent) => {
       const d = down; down = null;
       if (!d || e.pointerId !== d.id || d.cancelled) return;
+      if (d.ui || isUi(e.target)) return; // clicked a UI control → no sticker burst
       if ((e.timeStamp || performance.now()) - d.at > 600) return;
       const sel = window.getSelection();
       if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return;

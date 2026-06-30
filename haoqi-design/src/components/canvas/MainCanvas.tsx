@@ -238,11 +238,12 @@ function Scene() {
         heroRef.current.rotation.y = heroProg * 0.45 * 0.72 + Math.sin(tNow * 0.4) * 0.03;
         heroRef.current.rotation.x = heroProg * -0.18 * 0.72 + Math.sin(tNow * 0.33) * 0.02;
       }
-      // cursor / paper-plane: gentle idle tumble + scroll-scrubbed 720° spin (B2: cursor 45/0/720)
+      // cursor / paper-plane: gentle idle turn + scroll-scrubbed 720° spin (B2: cursor 45/0/720).
+      // Rotation direction reversed (was spinning the wrong way).
       if (cursorRef.current) {
-        cursorRef.current.rotation.z = -0.5 + tNow * 0.5 + heroProg * Math.PI * 4;
-        cursorRef.current.rotation.y = Math.sin(tNow * 0.6) * 0.35;
-        cursorRef.current.rotation.x = Math.sin(tNow * 0.45) * 0.2;
+        cursorRef.current.rotation.z = -0.5 - tNow * 0.4 - heroProg * Math.PI * 4;
+        cursorRef.current.rotation.y = Math.sin(tNow * 0.6) * 0.3;
+        cursorRef.current.rotation.x = Math.sin(tNow * 0.45) * 0.18;
       }
       if (footerRef.current) {
         const fprog = THREE.MathUtils.clamp((scrollTop - FOOTER_CENTER * max) / vh + 0.5, 0, 1);
