@@ -1,8 +1,11 @@
 # haoqi.design — source reconstruction
 
 Reconstruction of the deployed personal site **https://haoqi.design/** from its production
-build (the original source was lost to a disk failure). Built by reverse-engineering the
+build (the original Next.js source is not published). Packaged from the public reconstruction
+at [CaliBG/haoqi-design](https://github.com/CaliBG/haoqi-design), which reverse-engineers the
 live site's HTML/JS/CSS/assets into a clean, runnable project.
+
+**Git workflow:** GitHub Flow on `main` (feature branches → PR → merge). Conventional Commits.
 
 ## Layout
 - **`haoqi-design/`** — the reconstructed **Next.js 16 + React 19** app (the deliverable).

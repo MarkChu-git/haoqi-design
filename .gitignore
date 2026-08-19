@@ -16,8 +16,14 @@
 /skills-main/
 /skills/
 
-# next.js generated types
+# next.js generated types / cache
 **/next-env.d.ts
+**/*.tsbuildinfo
+
+# env / secrets
+**/.env
+**/.env.*
+!**/.env.example
 
 # stray archive
 /skills.zip
